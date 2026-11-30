@@ -54,7 +54,7 @@ export const useRedeemLoyaltyVoucher = () => {
 };
 
 // Seluruh voucher customer yang sedang login, terbaru lebih dulu
-export const useMyVouchers = () => {
+export const useMyVouchers = (enabled = true) => {
   const { data: user } = useCustomerProfile();
   const userId = user?.user_id;
 
@@ -63,7 +63,7 @@ export const useMyVouchers = () => {
     // di perangkat yang sama
     queryKey: ["vouchers", userId],
     queryFn: getAllMyVouchers,
-    enabled: Boolean(userId),
+    enabled: enabled && Boolean(userId),
     staleTime: 60_000,
   });
 };

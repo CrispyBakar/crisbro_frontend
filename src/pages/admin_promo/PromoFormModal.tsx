@@ -440,6 +440,28 @@ const PromoFormModal = ({
                 </label>
 
                 <div className="flex flex-col gap-3 sm:pl-6">
+                  {isBirthdayTreat && (
+                    <label className="flex flex-col gap-2">
+                      <span className="text-xs font-semibold uppercase text-gray-500">
+                        Rule
+                      </span>
+                      <select
+                        className={inputClassName}
+                        value={values.rewardProductCondition}
+                        onChange={(event) =>
+                          setField(
+                            "rewardProductCondition",
+                            event.target.value === "condition_and"
+                              ? "condition_and"
+                              : "condition_or",
+                          )
+                        }
+                      >
+                        <option value="condition_or">One of</option>
+                        <option value="condition_and">All</option>
+                      </select>
+                    </label>
+                  )}
                   <div
                     className={`hidden gap-3 sm:grid ${productGridClassName}`}
                   >

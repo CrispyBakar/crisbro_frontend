@@ -49,6 +49,10 @@ const toFormValues = (
     startDate: toInputDate(promo.start_date),
     endDate: toInputDate(promo.end_date),
     discountValue: promo_reward?.discount_amount ?? "",
+    rewardProductCondition:
+      promo_reward?.reward_product_condition === "condition_and"
+        ? "condition_and"
+        : "condition_or",
     productRows: products.length
       ? products.map((product) =>
           createProductRow(

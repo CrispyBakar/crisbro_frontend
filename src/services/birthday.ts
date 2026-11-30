@@ -38,6 +38,7 @@ export interface PromoInformation {
     product_ids: string[];
     terms_conditions: string;
   };
+  imageUrl: string[];
 }
 
 export const isHasBirthdayTreat = async (): Promise<BirthdayTreat> => {
@@ -60,20 +61,16 @@ export interface ClaimBirthdayTreatPayload {
 }
 
 // Hasil klaim birthday treat: kode voucher untuk ditunjukkan ke kasir.
-// Catatan: endpoint klaim masih asumsi — sesuaikan saat backend siap.
 export interface ClaimedBirthdayTreat {
   user_birthday_id: string;
-  // Kode voucher yang didapat customer
-  promo_code: string;
-  // Terisi bila voucher tersimpan sebagai transaksi redeem (tautan ke Voucherku)
+  promo_code_id: string;
+  promo_code?: string;
   redeem_transaction_id?: string;
   claimed_at: string;
 }
 
 // Klaim birthday treat yang sedang bisa diambil. Customer diambil backend dari
 // sesi login, body cukup menunjuk treat yang diklaim.
-// Catatan: endpoint masih asumsi (POST /birthday-treat/me/claim) — sesuaikan bila
-// backend memakai alamat/struktur respons yang berbeda.
 export const claimBirthdayTreat = async (
   payload: ClaimBirthdayTreatPayload,
 ): Promise<ClaimedBirthdayTreat> => {

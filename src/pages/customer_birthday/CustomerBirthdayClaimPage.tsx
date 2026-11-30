@@ -16,6 +16,7 @@ import {
 import { useCustomerProfile } from "@/hooks/use-customer-profile";
 import { useBirthdayTreatCountdown } from "@/hooks/use-countdown";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { useMyVouchers } from "@/hooks/use-redeem-transactions";
 import { formatCountdown } from "@/lib/countdown";
 import { formatShortCalendarDate } from "@/lib/date";
 import type { BirthdayTreat, ClaimedBirthdayTreat } from "@/services/birthday";
@@ -49,10 +50,19 @@ const DetailRow = ({
 // Kode voucher hasil klaim; bentuk kupon sama seperti halaman detail redeem
 const ClaimSuccess = ({ result }: { result: ClaimedBirthdayTreat }) => {
   const [isCopied, setIsCopied] = useState<boolean>(false);
+  const claimCode = result.promo_code?.trim();
+  const vouchers = useMyVouchers(!claimCode && Boolean(result.promo_code_id));
+  const voucher = vouchers.data?.find(
+    ({ promo_code }) => promo_code.promo_code_id === result.promo_code_id,
+  );
+  const code = claimCode || voucher?.promo_code.code?.trim();
+  const voucherId =
+    result.redeem_transaction_id ?? voucher?.redeem_transaction_id;
 
   const handleCopy = async () => {
+    if (!code) return;
     try {
-      await navigator.clipboard.writeText(result.promo_code);
+      await navigator.clipboard.writeText(code);
       setIsCopied(true);
     } catch {
       // Clipboard diblokir browser: kode tetap bisa diblok dan disalin manual
@@ -69,8 +79,7 @@ const ClaimSuccess = ({ result }: { result: ClaimedBirthdayTreat }) => {
           Hadiah berhasil diklaim!
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          Selamat ulang tahun! Tunjukkan kode voucher ini ke kasir saat memesan
-          untuk mengambil hadiahmu.
+          Selamat ulang tahun!
         </p>
       </div>
 
@@ -78,24 +87,34 @@ const ClaimSuccess = ({ result }: { result: ClaimedBirthdayTreat }) => {
       <section className="coupon mt-5">
         <div className="coupon-edges rounded-sm bg-white px-5 py-5 text-center">
           <p className={sectionTitleClass}>KODE VOUCHER</p>
-          <p className="mt-1.5 font-mono text-2xl font-bold tracking-widest break-all text-chocolate select-all">
-            {result.promo_code}
-          </p>
-
-          <div className="mt-4 border-t-2 border-dashed border-peach pt-4">
-            <p className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-input px-3 py-1.5 text-xs font-bold text-chocolate">
-              <Store size={14} className="shrink-0 text-berry-red" />
-              Perlihatkan kode ini ke kasir saat memesan
+          {code ? (
+            <p className="mt-1.5 font-mono text-2xl font-bold tracking-widest break-all text-chocolate select-all">
+              {code}
             </p>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-berry-red text-sm font-bold text-white transition-colors hover:bg-berry-red/90"
-            >
-              {isCopied ? <Check size={16} /> : <Copy size={16} />}
-              {isCopied ? "Kode tersalin" : "Salin kode"}
-            </button>
-          </div>
+          ) : (
+            <p className="mt-1.5 text-sm text-muted" role="status">
+              {vouchers.isFetching
+                ? "Memuat kode voucher..."
+                : "Kode voucher belum tersedia. Cek kembali di Voucherku."}
+            </p>
+          )}
+
+          {code && (
+            <div className="mt-4 border-t-2 border-dashed border-peach pt-4">
+              <p className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-input px-3 py-1.5 text-xs font-bold text-chocolate">
+                <Store size={14} className="shrink-0 text-berry-red" />
+                Perlihatkan kode ini ke kasir saat memesan
+              </p>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-berry-red text-sm font-bold text-white transition-colors hover:bg-berry-red/90"
+              >
+                {isCopied ? <Check size={16} /> : <Copy size={16} />}
+                {isCopied ? "Kode tersalin" : "Salin kode"}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -103,11 +122,7 @@ const ClaimSuccess = ({ result }: { result: ClaimedBirthdayTreat }) => {
         Voucher ini tersimpan di Voucherku dan bisa dibuka lagi kapan saja.
       </p>
       <Link
-        to={
-          result.redeem_transaction_id
-            ? `/vouchers/${result.redeem_transaction_id}`
-            : "/vouchers"
-        }
+        to={voucherId ? `/vouchers/${voucherId}` : "/vouchers"}
         className="mt-3 flex h-11 w-full items-center justify-center rounded-full border border-chocolate/10 bg-white text-sm font-bold text-chocolate transition-colors hover:bg-chocolate/5"
       >
         Lihat di Voucherku
@@ -122,6 +137,7 @@ type ClaimDetailProps = {
   firstName: string;
   onClaim: () => void;
   terms: string;
+  imageUrl?: string;
 };
 
 // Kartu ucapan ulang tahun beserta countdown dan tombol klaim
@@ -130,8 +146,10 @@ const ClaimDetail = ({
   firstName,
   onClaim,
   terms,
+  imageUrl,
 }: ClaimDetailProps) => {
   const remaining = useBirthdayTreatCountdown(treat);
+  const [failedImageUrl, setFailedImageUrl] = useState<string>();
 
   return (
     <>
@@ -145,9 +163,18 @@ const ClaimDetail = ({
         />
 
         <div className="relative flex flex-col items-center">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-md">
-            <Cake size={36} className="text-berry-red" />
-          </span>
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-white shadow-md">
+            {imageUrl && imageUrl !== failedImageUrl ? (
+              <img
+                src={imageUrl}
+                alt="Produk hadiah ulang tahun"
+                className="h-full w-full object-cover"
+                onError={() => setFailedImageUrl(imageUrl)}
+              />
+            ) : (
+              <Cake size={36} className="text-berry-red" aria-hidden="true" />
+            )}
+          </div>
           <p className="mt-4 text-xs font-extrabold tracking-wider text-chocolate/70">
             SELAMAT ULANG TAHUN
           </p>
@@ -200,14 +227,14 @@ const CustomerBirthdayClaimPage = () => {
   const { data: user } = useCustomerProfile();
   const check = useBirthdayTreatCheck();
   const claim = useClaimBirthdayTreat();
-  const { data: promo } = useBirthdayPromoInformation(
-    check.data?.treat?.promo_code_id as string,
-  );
-  const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const treat = check.data?.treat ?? null;
   // Treat baru bisa diklaim saat has_claimable_treat; null bila sudah/tidak ada
   const claimableTreat = check.data?.has_claimable_treat ? treat : null;
+  const { data: promo } = useBirthdayPromoInformation(
+    claimableTreat?.promo_code_id,
+  );
   const firstName =
     user?.customer?.name.trim().split(/\s+/)[0] ?? "Sobat Crisbro";
 
@@ -261,7 +288,8 @@ const CustomerBirthdayClaimPage = () => {
       <ClaimDetail
         treat={claimableTreat}
         firstName={firstName}
-        terms={promo?.promo.terms_conditions as string}
+        terms={promo?.promo?.terms_conditions ?? ""}
+        imageUrl={promo?.imageUrl?.find((url) => url?.trim())?.trim()}
         onClaim={() => setIsConfirmOpen(true)}
       />
     );

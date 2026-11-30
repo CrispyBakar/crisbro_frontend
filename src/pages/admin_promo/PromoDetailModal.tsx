@@ -260,6 +260,13 @@ const PromoDetailModal = ({
                   <DetailItem label="Promotion Apply To">
                     Specific Products
                   </DetailItem>
+                  {promo?.promo_type === "birthday_promo" && (
+                    <DetailItem label="Rule">
+                      {reward?.reward_product_condition === "condition_and"
+                        ? "All"
+                        : "One of"}
+                    </DetailItem>
+                  )}
                   <DetailItem label="Products">
                     {reward?.get_products.length ? (
                       <ul className="flex flex-col gap-1">

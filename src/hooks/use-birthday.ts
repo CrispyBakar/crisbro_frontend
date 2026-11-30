@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   claimBirthdayTreat,
   getPromoInformation,
@@ -34,9 +39,9 @@ export const useClaimBirthdayTreat = () => {
 };
 
 // Mengambil promo information (terms and conditions)
-export const useBirthdayPromoInformation = (promoCodeId: string) => {
+export const useBirthdayPromoInformation = (promoCodeId?: string | null) => {
   return useQuery({
-    queryFn: () => getPromoInformation(promoCodeId),
+    queryFn: promoCodeId ? () => getPromoInformation(promoCodeId) : skipToken,
     queryKey: ["birthday-promo-information", promoCodeId],
   });
 };

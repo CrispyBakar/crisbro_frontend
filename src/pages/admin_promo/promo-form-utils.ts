@@ -32,6 +32,7 @@ export type PromoFormValues = {
   discountValue: string;
   totalMin: string;
   productRows: ProductRow[];
+  rewardProductCondition: "condition_or" | "condition_and";
   applyToOptionSet: boolean;
   ownerLocation: SelectedLocation | null;
   validLocation: LocationSelection;
@@ -54,6 +55,7 @@ export const emptyPromoFormValues = (): PromoFormValues => ({
   discountValue: "",
   totalMin: "",
   productRows: [createProductRow()],
+  rewardProductCondition: "condition_or",
   applyToOptionSet: true,
   ownerLocation: null,
   validLocation: { mode: "locations", selectAll: false, ids: [] },
@@ -152,7 +154,7 @@ export const buildPromoPayload = (
       template: isBirthdayTreat ? "get_product" : "discount_percentage",
       ...(isBirthdayTreat && {
         get_product_type: "reward_product",
-        reward_product_condition: "condition_or",
+        reward_product_condition: values.rewardProductCondition,
       }),
       get_product_allow_multiple: false,
       ...(!isBirthdayTreat && {
