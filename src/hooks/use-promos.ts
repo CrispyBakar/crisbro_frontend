@@ -24,6 +24,7 @@ import type {
 } from "@/services/promo";
 
 export const usePromos = ({
+  generalOnly,
   page,
   limit,
   search,
@@ -32,9 +33,9 @@ export const usePromos = ({
   sort_order,
 }: GetPromosProps) => {
   return useQuery({
-    queryKey: ["promos", { page, limit, search, status, sort_by, sort_order }],
+    queryKey: ["promos", { page, limit, search, status, sort_by, sort_order, generalOnly }],
     queryFn: () =>
-      getPromos({ page, limit, search, status, sort_by, sort_order }),
+      getPromos({ page, limit, search, status, sort_by, sort_order, generalOnly }),
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
@@ -53,8 +54,8 @@ export const useCreatePromo = () => {
 
   return useMutation({
     mutationFn: (request: CreatePromoRequest) => createPromo(request),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["promos"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
     onError: (error) => {
       console.error(error.message);
@@ -66,11 +67,11 @@ export const useUpdatePromo = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ promo_id, request }: ParamUpdatePromo) =>
-      updatePromo({ promo_id, request }),
-    onSuccess: () => {
-      // Termasuk ["promos", "detail", id] agar modal detail ikut ter-refresh
-      queryClient.invalidateQueries({ queryKey: ["promos"] });
+    mutationFn: ({ promo_id, request, generalOnly }: ParamUpdatePromo) =>
+      updatePromo({ promo_id, request, generalOnly }),
+    onSuccess: async () => {
+      // Refresh backend selesai sebelum form ditutup oleh callback submit.
+      await queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
     onError: (error) => {
       console.error(error.message);

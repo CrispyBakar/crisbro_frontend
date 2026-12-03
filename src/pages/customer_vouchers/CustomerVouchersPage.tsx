@@ -1,3 +1,5 @@
+import { useVoucherDiscount } from "@/hooks/use-voucher-discount";
+import ClaimVoucherList from "./ClaimVoucherList";
 import { ChevronRight, Ticket } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import CustomerPageHeader from "@/components/CustomerPageHeader";
@@ -10,6 +12,7 @@ import {
   getVoucherMenu,
   getVoucherName,
   getVoucherState,
+  VOUCHER_STATE_LABELS,
 } from "@/lib/vouchers";
 import type { RedeemedVoucher } from "@/services/redeem-transactions";
 import VoucherMenuImage from "./VoucherMenuImage";
@@ -17,10 +20,6 @@ import VoucherMenuImage from "./VoucherMenuImage";
 // "used" memuat semua voucher yang sudah tidak aktif: terpakai maupun yang
 // kodenya dinonaktifkan
 type Filter = "active" | "used";
-
-// Di layar sempit foto diperkecil supaya kode voucher tetap muat satu baris
-const menuImageClass =
-  "h-12 w-12 shrink-0 rounded-xl min-[390px]:h-14 min-[390px]:w-14";
 
 const getVoucherCaption = (voucher: RedeemedVoucher) => {
   const state = getVoucherState(voucher);
@@ -32,44 +31,43 @@ const getVoucherCaption = (voucher: RedeemedVoucher) => {
 };
 
 const VoucherCard = ({ voucher }: { voucher: RedeemedVoucher }) => {
-  const isActive = getVoucherState(voucher) === "active";
+  const { percentage, loading: discountLoading } = useVoucherDiscount(voucher);
+  const state = getVoucherState(voucher);
+  const isActive = state === "active";
+  const isGeneral = voucher.redeemed_type === "general";
 
   return (
-    // Bentuk kupon: sisi kiri-kanan bergerigi (lihat coupon di global.css)
-    <article className="coupon">
+    <article className="overflow-hidden rounded-lg border border-chocolate/10 bg-white shadow-sm">
       <Link
         to={`/vouchers/${voucher.redeem_transaction_id}`}
-        className="coupon-edges flex items-stretch rounded-sm bg-white"
+        className="flex min-h-32 items-stretch focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-berry-red"
+        aria-label={`Detail voucher ${getVoucherName(voucher)}`}
       >
-        <div
-          className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 pl-4 ${isActive ? "" : "opacity-60"}`}
-        >
-          <VoucherMenuImage
+        <div className={`relative flex w-20 shrink-0 flex-col items-center justify-center gap-2 border-r-2 border-dashed border-white/60 px-2 py-4 text-center min-[390px]:w-24 ${isActive ? "bg-berry-red text-white" : "bg-chocolate/45 text-white"}`}>
+          <span className="absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-cream" />
+          {isGeneral ? <Ticket size={30} strokeWidth={1.5} aria-hidden="true" /> : <VoucherMenuImage
             src={getVoucherMenu(voucher)?.image_url ?? null}
-            className={`${menuImageClass} object-cover`}
-          />
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-extrabold leading-tight text-chocolate">
-              {getVoucherName(voucher)}
-            </h3>
-            <p
-              className={`mt-1 truncate font-mono text-sm font-bold leading-tight tracking-wide ${
-                isActive ? "text-chocolate" : "text-muted line-through"
-              }`}
-            >
-              {voucher.promo_code.code}
-            </p>
-            <p className="mt-1 truncate text-xs text-muted">
-              {getVoucherCaption(voucher)}
-            </p>
-          </div>
+            className={`h-12 w-12 rounded-lg object-cover ${isActive ? "" : "grayscale"}`}
+          />}
+          {percentage !== null && <span className="text-2xl font-extrabold leading-none">{percentage.toLocaleString("id-ID")}%</span>}
+          <span className="text-[9px] font-bold uppercase tracking-wide">{isGeneral ? "Voucher Diskon" : "Voucher Menu"}</span>
+          <span className="text-[8px] font-semibold uppercase tracking-wide">Crisbar</span>
         </div>
-
-        {/* Garis putus-putus: sobekan kupon di depan tombol detail */}
-        <span className="flex shrink-0 items-center gap-0.5 border-l-2 border-dashed border-chocolate/15 pr-4 pl-3 text-xs font-bold text-chocolate">
-          Detail
-          <ChevronRight size={14} />
-        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-2 p-2.5 min-[390px]:gap-3 min-[390px]:p-3">
+          <div className="min-w-0 flex-1">
+            <span className={`inline-block rounded-sm px-1.5 py-0.5 text-[9px] font-bold ${isActive ? "bg-berry-red/10 text-berry-red" : "bg-input text-muted"}`}>{VOUCHER_STATE_LABELS[state]}</span>
+            <h3 className="mt-1 break-words text-sm font-bold leading-snug text-chocolate">{getVoucherName(voucher)}</h3>
+            {(isGeneral || percentage !== null) && <p className="mt-1 text-xs font-bold text-berry-red">{percentage !== null ? `Diskon ${percentage.toLocaleString("id-ID")}%` : discountLoading ? "Memuat diskon…" : "Informasi diskon belum tersedia"}</p>}
+            <p className={`mt-1 break-all font-mono text-xs font-bold tracking-wide ${isActive ? "text-berry-red" : "text-muted line-through"}`}>{voucher.promo_code.code}</p>
+            {Number(voucher.promo.promo_rule?.total_min) > 0 && <p className="mt-1 text-[10px] leading-relaxed text-muted">Min. belanja Rp{Number(voucher.promo.promo_rule?.total_min).toLocaleString("id-ID")}</p>}
+            <p className="mt-0.5 text-[10px] leading-relaxed text-muted">{getVoucherCaption(voucher)}</p>
+            {voucher.promo.end_date && <p className="mt-0.5 text-[10px] leading-relaxed text-muted">Berlaku s/d {formatShortDate(voucher.promo.end_date)}</p>}
+            <p className="mt-1 text-[10px] text-muted">Biaya klaim: {voucher.points_spent === 0 ? "Gratis" : `${voucher.points_spent.toLocaleString("id-ID")} poin`}</p>
+          </div>
+          <span className={`flex w-16 shrink-0 items-center justify-center gap-0.5 rounded-md px-2 py-2.5 text-[11px] font-bold min-[390px]:w-[72px] ${isActive ? "bg-berry-red text-white" : "bg-input text-chocolate"}`}>
+            Detail<ChevronRight size={12} aria-hidden="true" />
+          </span>
+        </div>
       </Link>
     </article>
   );
@@ -83,9 +81,9 @@ const VoucherListSkeleton = () => {
       className="flex animate-pulse flex-col gap-3"
     >
       {[0, 1, 2].map((item) => (
-        <div key={item} className="coupon">
-          <div className="coupon-edges flex items-center gap-3 rounded-sm bg-white px-4 py-3">
-            <div className={`${menuImageClass} bg-input`} />
+        <div key={item} className="overflow-hidden rounded-lg border border-chocolate/10 bg-white">
+          <div className="flex min-h-32 items-center gap-3 pr-3">
+            <div className="min-h-32 w-20 shrink-0 self-stretch bg-input min-[390px]:w-24" />
             <div className="flex flex-1 flex-col gap-2">
               <div className="h-3.5 w-3/4 rounded-full bg-input" />
               <div className="h-3.5 w-1/2 rounded-full bg-input" />
@@ -99,10 +97,11 @@ const VoucherListSkeleton = () => {
 };
 
 const CustomerVouchersPage = () => {
-  usePageTitle("Voucherku");
 
   // Filter disimpan di URL supaya bertahan saat refresh dan tombol back
   const [searchParams, setSearchParams] = useSearchParams();
+  const available = searchParams.get("tab") === "available";
+  usePageTitle(available ? "Klaim Voucher" : "Voucher Saya");
   const filter: Filter =
     searchParams.get("status") === "terpakai" ? "used" : "active";
   const changeFilter = (next: Filter) => {
@@ -203,8 +202,13 @@ const CustomerVouchersPage = () => {
 
   return (
     <div className="flex w-full flex-col px-4 pt-3">
-      <CustomerPageHeader title="Voucherku" />
-      <div className="mt-3">{renderContent()}</div>
+      <CustomerPageHeader title={available ? "Klaim Voucher" : "Voucher Saya"} />
+      <nav aria-label="Jenis voucher" className="mt-3 flex gap-2">
+        <button type="button" aria-pressed={available} onClick={() => setSearchParams({ tab: "available" })} className={`flex-1 rounded-full px-4 py-3 text-sm font-bold ${available ? "bg-berry-red text-white" : "bg-white text-chocolate"}`}>Klaim Voucher</button>
+        <button type="button" aria-pressed={!available} onClick={() => setSearchParams({ tab: "mine" })} className={`flex-1 rounded-full px-4 py-3 text-sm font-bold ${!available ? "bg-berry-red text-white" : "bg-white text-chocolate"}`}>Voucher Saya</button>
+      </nav>
+      <div className="mt-3" hidden={!available}><ClaimVoucherList /></div>
+      <div className="mt-3" hidden={available}>{renderContent()}</div>
     </div>
   );
 };

@@ -143,7 +143,7 @@ const RedeemedVoucherDetailModal = ({
 
             <section className="flex flex-col gap-5">
               <h4 className="text-base font-bold">Redeemed Menu</h4>
-              {voucher.products.length ? (
+              {voucher.redeemed_type === "general" ? "General Promo (tanpa produk tertentu)" : voucher.products.length ? (
                 <ul className="flex flex-col gap-2">
                   {voucher.products.map((product) => (
                     <li

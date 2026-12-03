@@ -258,7 +258,7 @@ const PromoDetailModal = ({
                       : "-"}
                   </DetailItem>
                   <DetailItem label="Promotion Apply To">
-                    Specific Products
+                    {promo?.promo_type === "general_promo" ? "Semua produk" : "Specific Products"}
                   </DetailItem>
                   {promo?.promo_type === "birthday_promo" && (
                     <DetailItem label="Rule">
@@ -267,7 +267,7 @@ const PromoDetailModal = ({
                         : "One of"}
                     </DetailItem>
                   )}
-                  <DetailItem label="Products">
+                  {promo?.promo_type !== "general_promo" && <DetailItem label="Products">
                     {reward?.get_products.length ? (
                       <ul className="flex flex-col gap-1">
                         {reward.get_products.map((name) => (
@@ -288,6 +288,12 @@ const PromoDetailModal = ({
                       "-"
                     )}
                   </DetailItem>
+                  }
+                  {promo?.promo_type === "general_promo" && <>
+                    <DetailItem label="Maksimal klaim per customer">{promo.user_max_claim ?? "Belum diatur"} (total sepanjang promo)</DetailItem>
+                    <DetailItem label="Biaya klaim">{promo.is_free_claim == null ? "Belum diatur" : promo.is_free_claim ? "Gratis (0 poin)" : `${promo.claim_point_cost ?? 0} poin`}</DetailItem>
+                    <DetailItem label="Harga tersimpan">{promo.claim_point_cost ?? 0} poin</DetailItem>
+                  </>}
                   <DetailItem label="Apply to Option Set and Modifier">
                     {yesNo(reward?.apply_to_option_set)}
                   </DetailItem>
@@ -317,9 +323,9 @@ const PromoDetailModal = ({
                       ? orderTypes.map((orderType) => orderType.name).join(", ")
                       : "All order types"}
                   </DetailItem>
-                  {promo?.promo_type === "birthday_promo" && (
+                  {(promo?.promo_type === "birthday_promo" || promo?.promo_type === "general_promo") && (
                     <DetailItem label="Total Minimal Amount">
-                      {formatRupiah(rule?.total_min)}
+                      {rule?.total_min == null || Number(rule.total_min) === 0 ? "Tanpa minimum pembelian" : formatRupiah(rule.total_min)}
                     </DetailItem>
                   )}
                   <DetailItem label="Member Only">

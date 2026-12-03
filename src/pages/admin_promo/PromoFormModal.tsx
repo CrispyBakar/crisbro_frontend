@@ -6,7 +6,7 @@ import LocationSelect from "./LocationSelect";
 import LocationMultiSelect from "./LocationMultiSelect";
 import OrderTypeSelect from "./OrderTypeSelect";
 import { PROMO_TYPE_LABELS } from "./promo-detail-utils";
-import { createProductRow } from "./promo-form-utils";
+import { createProductRow, validateGeneralPromo } from "./promo-form-utils";
 import type {
   ProductRow,
   PromoCodeUsageType,
@@ -14,12 +14,6 @@ import type {
 } from "./promo-form-utils";
 import type { OrderTypeOption } from "./OrderTypeSelect";
 import type { PromoType } from "@/services/promo";
-
-const PROMO_TYPES: PromoType[] = [
-  "loyalty_promo",
-  "general_promo",
-  "birthday_promo",
-];
 
 const PROMO_CATEGORY_CARDS = [
   {
@@ -109,10 +103,8 @@ const PromoFormModal = ({
   onClose,
 }: PromoFormModalProps) => {
   const [values, setValues] = useState(initialValues);
+  const isGeneral = values.promoType === "general_promo";
   const isBirthdayTreat = values.promoType === "birthday_promo";
-  const [selectedCategory, setSelectedCategory] = useState<PromoType | null>(
-    selectCategoryFirst ? null : initialValues.promoType || null,
-  );
   // Validasi sisi klien untuk field custom yang tidak bisa memakai `required`
   const [formError, setFormError] = useState<string | null>(null);
   const error = formError ?? submitError;
@@ -167,14 +159,17 @@ const PromoFormModal = ({
   ];
 
   const handleSelectCategory = (promoType: PromoType) => {
-    setSelectedCategory(promoType);
     setField("promoType", promoType);
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (hasExtraProducts && !isBirthdayTreat) {
+    if (isPending) return;
+    if (!values.promoType) { setFormError("Pilih kategori promo."); return; }
+    const validationError = validateGeneralPromo(values);
+    if (validationError) { setFormError(validationError); return; }
+    if (hasExtraProducts && !isBirthdayTreat && !isGeneral) {
       setFormError(
         "Promo hanya boleh berisi satu produk. Hapus produk lainnya.",
       );
@@ -185,7 +180,7 @@ const PromoFormModal = ({
     const hasInvalidProductRows = isBirthdayTreat
       ? !hasProduct || hasEmptyRow
       : hasEmptyRow && (requireProducts || hasProduct);
-    if (hasInvalidProductRows) {
+    if (!isGeneral && hasInvalidProductRows) {
       setFormError("Pilih produk pada Specific Products.");
       return;
     }
@@ -213,6 +208,7 @@ const PromoFormModal = ({
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-label={title}
       >
         <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-6">
           <div className="min-w-0">
@@ -229,7 +225,7 @@ const PromoFormModal = ({
           </button>
         </div>
 
-        {selectCategoryFirst && !selectedCategory ? (
+        {selectCategoryFirst && !values.promoType ? (
           <div className="p-4 sm:p-6">
             <h4 className="text-base font-bold text-chocolate">
               Pilih kategori promo
@@ -262,22 +258,6 @@ const PromoFormModal = ({
               ))}
             </div>
           </div>
-        ) : selectCategoryFirst &&
-          selectedCategory !== "loyalty_promo" &&
-          selectedCategory !== "birthday_promo" ? (
-          <div className="flex min-h-40 flex-col items-center justify-center gap-4 p-6 text-center">
-            <p className="text-sm font-semibold text-chocolate">
-              Form {selectedCategory ? PROMO_TYPE_LABELS[selectedCategory] : ""}{" "}
-              belum tersedia.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory(null)}
-              className="rounded-3xl border border-gray-200 px-5 py-2 text-sm font-semibold text-chocolate transition-colors hover:bg-cream"
-            >
-              Kembali pilih kategori
-            </button>
-          </div>
         ) : (
         <form onSubmit={handleSubmit}>
           <div className="grid max-h-[60dvh] grid-cols-1 gap-4 overflow-y-auto p-4 sm:max-h-[65vh] sm:grid-cols-2 sm:p-6">
@@ -297,26 +277,10 @@ const PromoFormModal = ({
                 database lokal, tidak dikirim ke Runchise. */}
             {!selectCategoryFirst && <div className="col-span-1">
               <label className="font-semibold text-sm">Promo Category</label>
-              <div className="flex flex-col gap-2">
-                {PROMO_TYPES.map((promoType) => (
-                  <label
-                    key={promoType}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <input
-                      type="radio"
-                      name="promoType"
-                      checked={values.promoType === promoType}
-                      onChange={() => setField("promoType", promoType)}
-                      className="w-4 h-4 accent-orange"
-                      required
-                    />
-                    <span className="text-sm">
-                      {PROMO_TYPE_LABELS[promoType]}
-                    </span>
-                  </label>
-                ))}
-              </div>
+              <p className="mt-1 text-sm font-semibold text-chocolate">
+                {values.promoType ? PROMO_TYPE_LABELS[values.promoType] : "Belum diatur"}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">Kategori mengikuti promo yang tersimpan.</p>
             </div>}
             <div className="col-span-1 sm:col-span-2">
               <label className="font-semibold text-sm">Promotion Name</label>
@@ -407,7 +371,7 @@ const PromoFormModal = ({
               </label>
               <input
                 type="number"
-                min={1}
+                min={isGeneral ? 0 : 1}
                 max={100}
                 step="any"
                 value={values.discountValue}
@@ -421,8 +385,20 @@ const PromoFormModal = ({
             </div>}
             {!isBirthdayTreat && <div className="hidden sm:col-span-1 sm:block" />}
 
+            {isGeneral && <fieldset className="col-span-1 sm:col-span-2 space-y-3 rounded-2xl border border-gray-200 p-4">
+              <legend className="font-semibold">Konfigurasi klaim</legend>
+              <label className="block text-sm">Maksimal klaim per customer
+                <input aria-label="Maksimal klaim per customer" type="number" min="1" step="1" required className={inputClassName} value={values.userMaxClaim} onChange={e => setField("userMaxClaim", e.target.value)} />
+              </label>
+              <p className="text-xs text-gray-500">Batas total sepanjang promo, termasuk voucher terpakai/kedaluwarsa. Menurunkan batas tidak mencabut voucher lama.</p>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={values.isFreeClaim} onChange={e => setField("isFreeClaim", e.target.checked)} />Klaim gratis</label>
+              <label className="block text-sm">Biaya klaim (poin)
+                <input aria-label="Biaya klaim (poin)" type="number" min={values.isFreeClaim ? 0 : 1} step="1" required className={inputClassName} value={values.claimPointCost} onChange={e => setField("claimPointCost", e.target.value)} />
+              </label>
+              <p className="text-xs text-gray-500">Saat gratis, biaya selalu 0 poin. Harga tersimpan digunakan kembali saat berbayar. Perubahan tidak mengubah biaya riwayat klaim.</p>
+            </fieldset>}
             {/* Promotion Apply to */}
-            <div className="col-span-1 sm:col-span-2">
+            {!isGeneral && <div className="col-span-1 sm:col-span-2">
               <label className="font-semibold text-sm">
                 Promotion Apply to
               </label>
@@ -550,7 +526,7 @@ const PromoFormModal = ({
                   )}
                 </div>
               </div>
-            </div>
+            </div>}
 
             <div className="col-span-1 sm:col-span-2">
               <LocationSelect
@@ -652,27 +628,28 @@ const PromoFormModal = ({
                 )}
               </div>
 
-              {isBirthdayTreat && (
+              {(isBirthdayTreat || isGeneral) && (
                 <div>
                   <label
-                    htmlFor="birthday-total-min"
+                    htmlFor="promo-total-min"
                     className="text-sm font-medium"
                   >
-                    Total Minimal Amount
+                    Total Minimal Amount{isGeneral ? " (opsional)" : ""}
                   </label>
                   <input
-                    id="birthday-total-min"
+                    id="promo-total-min"
                     type="number"
-                    min={1}
-                    step="1"
+                    min={isGeneral ? 0 : 1}
+                    step={isGeneral ? "any" : "1"}
                     value={values.totalMin}
                     onChange={(event) =>
                       setField("totalMin", event.target.value)
                     }
                     placeholder="Masukkan total minimal amount"
                     className={inputClassName}
-                    required
+                    required={isBirthdayTreat}
                   />
+                  {isGeneral && <p className="mt-1 text-xs text-gray-500">Kosongkan atau isi 0 untuk menghapus minimum pembelian.</p>}
                 </div>
               )}
 

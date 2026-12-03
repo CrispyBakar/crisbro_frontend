@@ -20,9 +20,9 @@ export const VOUCHER_STATE_LABELS: Record<VoucherState, string> = {
 
 // Promo loyalty hanya punya satu produk, jadi menu yang ditukar adalah produk
 // pertama; null bila produknya sudah tidak ada
-export const getVoucherMenu = (voucher: Pick<RedeemedVoucher, "products">) =>
-  voucher.products[0] ?? null;
+export const getVoucherMenu = (voucher: Pick<RedeemedVoucher, "products" | "redeemed_type">) =>
+  voucher.redeemed_type === "general" ? null : voucher.products?.[0] ?? null;
 
 export const getVoucherName = (
-  voucher: Pick<RedeemedVoucher, "products" | "promo">,
+  voucher: Pick<RedeemedVoucher, "products" | "promo" | "redeemed_type">,
 ) => getVoucherMenu(voucher)?.name ?? voucher.promo.name ?? "Voucher";

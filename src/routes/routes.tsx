@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 import AdminAuthLayout from "../components/layouts/AdminAuthLayout";
 import ErrorPage from "@/pages/error/ErrorPage";
 import AdminLoginPage from "@/pages/auth/AdminLoginPage";
@@ -145,6 +145,10 @@ const router = createBrowserRouter([
             // Dibuka dari badge birthday di beranda; wajib login
             path: "birthday-treat/claim",
             Component: CustomerBirthdayClaimPage,
+          },
+          {
+            path: "general-promos",
+            element: <Navigate to="/vouchers?tab=available" replace />,
           },
           {
             path: "vouchers",

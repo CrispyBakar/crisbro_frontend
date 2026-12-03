@@ -86,6 +86,7 @@ const AdminPromo = () => {
     name: string;
   } | null>(null);
 
+  const [generalOnly, setGeneralOnly] = useState(false);
   const itemsPerPage = 25;
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -98,6 +99,7 @@ const AdminPromo = () => {
     isFetching: fetchingPromos,
     error: errorPromos,
   } = usePromos({
+    generalOnly,
     page: currentPage,
     limit: itemsPerPage,
     search,
@@ -127,6 +129,7 @@ const AdminPromo = () => {
       {/* Promo yang gagal tersimpan lokal setelah dibuat di Runchise */}
       <PendingPromoSyncBanner />
 
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={generalOnly} onChange={e => { setGeneralOnly(e.target.checked); setCurrentPage(1); }} />Hanya General Promo</label>
       {/* Table */}
       {pendingPromos ? (
         <p className="text-gray-500">Memuat promo...</p>

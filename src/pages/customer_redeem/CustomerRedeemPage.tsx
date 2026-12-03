@@ -311,6 +311,7 @@ const CustomerRedeemPage = () => {
   return (
     <div className="flex w-full flex-col px-4 pt-3">
       <CustomerPageHeader title="Menu Redeem" />
+      <Link to="/vouchers?tab=available" className="mt-3 rounded-2xl bg-sunshine-yellow p-4 text-sm font-bold text-chocolate">Klaim Voucher →</Link>
       <div className="mt-3">{renderContent()}</div>
     </div>
   );

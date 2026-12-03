@@ -72,7 +72,7 @@ const AdminRedeemTransactions = () => {
       code: voucher.promo_code.code ?? "-",
       customer_name: voucher.customer.name,
       customer_phone: formatRedeemerPhone(voucher.customer),
-      menu: voucher.products.map((product) => product.name).join(", ") || "-",
+      menu: voucher.redeemed_type === "general" ? "General Promo" : voucher.products.map((product) => product.name).join(", ") || "-",
       promo_name: voucher.promo.name ?? "-",
       points_spent: voucher.points_spent,
       status: voucher.promo_code.status,

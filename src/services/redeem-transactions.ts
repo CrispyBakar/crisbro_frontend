@@ -62,6 +62,7 @@ export interface RedeemedProduct {
 }
 
 export interface RedeemedVoucher {
+  redeemed_type?: "general" | "loyalty" | "birthday";
   redeem_transaction_id: string;
   points_spent: number;
   redeemed_at: string;
@@ -77,6 +78,8 @@ export interface RedeemedVoucher {
   };
   promo: {
     promo_id: string;
+    promo_reward?: { discount_amount: string | number | null; discount_is_percentage: boolean | null } | null;
+    promo_rule?: { total_min: string | number | null } | null;
     name: string | null;
     status: string;
     start_date: string | null;

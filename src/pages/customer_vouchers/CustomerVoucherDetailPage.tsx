@@ -1,3 +1,4 @@
+import { useVoucherDiscount } from "@/hooks/use-voucher-discount";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -59,6 +60,7 @@ const DetailRow = ({
 const VoucherDetail = ({ voucher }: { voucher: RedeemedVoucherDetail }) => {
   const [isCopied, setIsCopied] = useState<boolean>(false);
 
+  const { percentage, loading: discountLoading } = useVoucherDiscount(voucher);
   const menu = getVoucherMenu(voucher);
   const state = getVoucherState(voucher);
   const isActive = state === "active";
@@ -91,18 +93,19 @@ const VoucherDetail = ({ voucher }: { voucher: RedeemedVoucherDetail }) => {
         />
 
         <div className="relative flex flex-col items-center">
-          <VoucherMenuImage
+          {voucher.redeemed_type === "general" ? <Ticket size={72} className="my-7 text-chocolate" aria-hidden="true" /> : <VoucherMenuImage
             src={menu?.image_url ?? null}
             className={`h-32 w-32 rounded-2xl object-cover shadow-md ring-4 ring-white ${
               isActive ? "" : "grayscale"
             }`}
-          />
+          />}
           <p className="mt-4 text-xs font-extrabold tracking-wider text-chocolate/70">
-            MENU DITUKAR
+            {voucher.redeemed_type === "general" ? "GENERAL PROMO" : "MENU DITUKAR"}
           </p>
           <h2 className="mt-1 text-xl font-extrabold leading-tight text-chocolate">
             {getVoucherName(voucher)}
           </h2>
+          {(voucher.redeemed_type === "general" || percentage !== null) && <p className="mt-3 text-xl font-extrabold text-berry-red">{percentage !== null ? `Diskon ${percentage.toLocaleString("id-ID")}%` : discountLoading ? "Memuat diskon…" : "Informasi diskon belum tersedia"}</p>}
           {menu?.description && (
             <p className="mt-1.5 text-sm leading-relaxed text-chocolate/80">
               {menu.description}
@@ -187,6 +190,7 @@ const VoucherDetail = ({ voucher }: { voucher: RedeemedVoucherDetail }) => {
         )}
       </dl>
 
+      {Number(voucher.promo.promo_rule?.total_min) > 0 && <p className="mt-4 text-sm text-muted">Minimum belanja Rp{Number(voucher.promo.promo_rule?.total_min).toLocaleString("id-ID")} saat menggunakan voucher.</p>}
       <VoucherOutlets locationIds={voucher.promo.location_ids} />
 
       <section className="mt-6">

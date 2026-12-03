@@ -22,6 +22,9 @@ export const createProductRow = (
 ): ProductRow => ({ key: productRowKey++, product, maxQty });
 
 export type PromoFormValues = {
+  userMaxClaim: string;
+  isFreeClaim: boolean;
+  claimPointCost: string;
   name: string;
   goal: CreatePromoRequest["goal"] | "";
   // Kosong selama belum dipilih; wajib dipilih di form
@@ -46,6 +49,9 @@ export type PromoFormValues = {
 };
 
 export const emptyPromoFormValues = (): PromoFormValues => ({
+  userMaxClaim: "1",
+  isFreeClaim: true,
+  claimPointCost: "0",
   name: "",
   goal: "",
   promoType: "",
@@ -78,6 +84,7 @@ const toPromoDate = (value: string) => {
 export const buildPromoPayload = (
   values: PromoFormValues,
 ): CreatePromoRequest => {
+  if (!values.promoType) throw new Error("Pilih kategori promo.");
   const isGroupMode = values.validLocation.mode === "groups";
   const { selectAll, ids } = values.validLocation;
   const products = values.productRows.flatMap((row) =>
@@ -85,7 +92,9 @@ export const buildPromoPayload = (
   );
   const isBirthdayTreat = values.promoType === "birthday_promo";
 
-  return {
+  const isGeneral = values.promoType === "general_promo";
+  const payload: CreatePromoRequest = {
+    ...(isGeneral && { user_max_claim: Number(values.userMaxClaim), is_free_claim: values.isFreeClaim, claim_point_cost: Number(values.claimPointCost) }),
     channel: "pos",
     name: values.name.trim(),
     goal: values.goal as CreatePromoRequest["goal"],
@@ -132,7 +141,7 @@ export const buildPromoPayload = (
       product_condition: null,
       product_category_ids: [],
       product_category_condition: null,
-      total_min: isBirthdayTreat ? values.totalMin : null,
+      total_min: isBirthdayTreat ? values.totalMin : isGeneral && values.totalMin.trim() ? Number(values.totalMin) : null,
       maximum_redemption: null,
       maximum_redemption_user: null,
       // Max Qty per Order pada specific products disimpan di rule ini.
@@ -176,6 +185,34 @@ export const buildPromoPayload = (
       apply_to_option_set: isBirthdayTreat ? true : values.applyToOptionSet,
     },
   };
+  if (isGeneral) {
+    const rule = payload.promo_rule_attributes;
+    delete rule.product_ids;
+    delete rule.product_condition;
+    delete rule.product_category_ids;
+    delete rule.product_category_condition;
+    delete rule.maximum_qty_applied_to_products;
+    const reward = payload.promo_reward_attributes;
+    delete reward.get_product_ids;
+    delete reward.get_product_category_ids;
+    delete reward.reward_products;
+  }
+  return payload;
+};
+
+export const validateGeneralPromo = (values: PromoFormValues): string | null => {
+  if (values.promoType !== "general_promo") return null;
+  if (!Number.isSafeInteger(Number(values.userMaxClaim)) || Number(values.userMaxClaim) <= 0)
+    return "Batas klaim harus berupa bilangan bulat positif.";
+  if (values.totalMin.trim() && (!Number.isFinite(Number(values.totalMin)) || Number(values.totalMin) < 0))
+    return "Minimum pembelian harus 0 atau lebih, atau dikosongkan.";
+  const price = Number(values.claimPointCost);
+  if (!Number.isSafeInteger(price) || price < 0 || (!values.isFreeClaim && price <= 0))
+    return "Biaya klaim berbayar harus berupa bilangan bulat positif.";
+  const discount = Number(values.discountValue);
+  if (!Number.isFinite(discount) || discount <= 0 || discount > 100)
+    return "Diskon harus lebih dari 0 dan maksimal 100%.";
+  return null;
 };
 
 const isChanged = (next: unknown, prev: unknown) =>

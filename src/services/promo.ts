@@ -1,10 +1,7 @@
 // Angka diterima backend sebagai string maupun number
 type NumericValue = string | number;
 
-export type PromoType =
-  | "general_promo"
-  | "loyalty_promo"
-  | "birthday_promo";
+export type PromoType = "general_promo" | "loyalty_promo" | "birthday_promo";
 
 // Mengikuti createPromoSchema di backend (validation/runchise/runchise-validation.js)
 export interface CreatePromoRequest {
@@ -29,6 +26,9 @@ export interface CreatePromoRequest {
   // promo_type & terms_conditions hanya disimpan di database lokal, tidak
   // dikirim ke Runchise
   promo_type: PromoType;
+  user_max_claim?: number | null;
+  is_free_claim?: boolean | null;
+  claim_point_cost?: number;
   terms_conditions: string;
   promo_schedules: Record<string, unknown>[] | null;
   promo_rule_attributes: {
@@ -38,12 +38,12 @@ export interface CreatePromoRequest {
     customer_categories?: unknown[];
     payment_type_ids: number[];
     bin_promo_codes?: unknown[];
-    product_ids: number[];
+    product_ids?: number[];
     product_min_quantity?: unknown[];
-    product_condition: string | null;
-    product_category_ids: number[];
+    product_condition?: string | null;
+    product_category_ids?: number[];
     product_category_min_quantity?: unknown[];
-    product_category_condition: string | null;
+    product_category_condition?: string | null;
     required_purchase_products?: unknown[];
     required_purchase_product_categories?: unknown[];
     total_min: NumericValue | null;
@@ -51,7 +51,7 @@ export interface CreatePromoRequest {
     maximum_redemption: NumericValue | null;
     maximum_redemption_user: NumericValue | null;
     user_target?: unknown;
-    maximum_qty_applied_to_products: {
+    maximum_qty_applied_to_products?: {
       id: number;
       name: string;
       maximum_purchase: NumericValue;
@@ -76,9 +76,9 @@ export interface CreatePromoRequest {
     discount_maximum?: NumericValue | null;
     discount_external_cost?: NumericValue;
     discount_in_house_cost?: NumericValue;
-    get_product_ids: number[];
-    get_product_category_ids: number[];
-    reward_products: {
+    get_product_ids?: number[];
+    get_product_category_ids?: number[];
+    reward_products?: {
       product_id: number;
       category_id: number | null;
       quantity: NumericValue;
@@ -150,7 +150,7 @@ export const isPromoSyncFailed = (
   error.runchiseId !== undefined;
 
 export const createPromo = async (request: CreatePromoRequest) => {
-  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/promos`, {
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/promos${request.promo_type === "general_promo" ? "/general" : ""}`, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -184,6 +184,9 @@ export interface Promo {
   // location_id lokal (UUID), bukan runchise_id
   location_ids: string[];
   promo_type: PromoType;
+  user_max_claim?: number | null;
+  is_free_claim?: boolean | null;
+  claim_point_cost?: number;
   // Kosong ("") bila belum diisi
   terms_conditions: string;
   created_at: string;
@@ -246,6 +249,7 @@ export interface GetPromos {
 }
 
 export type GetPromosProps = {
+  generalOnly?: boolean;
   page?: number;
   limit?: number;
   search?: string;
@@ -261,6 +265,7 @@ export type GetPromosProps = {
 };
 
 export const getPromos = async ({
+  generalOnly,
   page,
   limit,
   search,
@@ -278,7 +283,7 @@ export const getPromos = async ({
   });
 
   const res = await fetch(
-    `${import.meta.env.VITE_API_BASE_URL}/promos?${params}`,
+    `${import.meta.env.VITE_API_BASE_URL}/promos${generalOnly ? "/general" : ""}?${params}`,
     {
       method: "GET",
       credentials: "include",
@@ -353,14 +358,19 @@ export type UpdatePromoRequest = Partial<
 export type ParamUpdatePromo = {
   promo_id: string;
   request: UpdatePromoRequest;
+  generalOnly?: boolean;
 };
 
 export const updatePromo = async ({
+  generalOnly,
   promo_id,
   request,
 }: ParamUpdatePromo): Promise<PromoDetail> => {
+  if (generalOnly && request.promo_type !== undefined && request.promo_type !== "general_promo") {
+    throw new Error("Endpoint General Promo tidak menerima tipe promo lain.");
+  }
   const res = await fetch(
-    `${import.meta.env.VITE_API_BASE_URL}/promos/${promo_id}`,
+    `${import.meta.env.VITE_API_BASE_URL}/promos/${generalOnly ? "general/" : ""}${promo_id}`,
     {
       method: "PATCH",
       credentials: "include",
@@ -371,7 +381,6 @@ export const updatePromo = async ({
       body: JSON.stringify(request),
     },
   );
-
   if (!res.ok) {
     const error = await res.json().catch(() => null);
     throw new Error(toErrorMessage(error?.message, "Gagal mengubah promo"));
