@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export interface ParamsCustomers {
   page?: number;
   limit?: number;

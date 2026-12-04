@@ -1,3 +1,4 @@
+import { validBannerDestination } from "@/lib/safe-url";
 import { z } from "zod";
 
 export const createBannerSchema = z.object({
@@ -15,6 +16,8 @@ export const createBannerSchema = z.object({
     .enum(["disable", "internal", "external", "orderulang"])
     .default("disable"),
   url: z.string().optional(),
+}).superRefine((values, ctx) => {
+  if (!validBannerDestination(values.redirect_type, values.url)) ctx.addIssue({ code: "custom", path: ["url"], message: "Tautan tidak aman. Gunakan halaman internal atau URL HTTPS tanpa kredensial." });
 });
 
 export type CreateBannerValues = z.infer<typeof createBannerSchema>;

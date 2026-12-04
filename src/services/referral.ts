@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export const REFERRAL_STATUS = {
   PENDING: "pending",
   COMPLETED: "completed",

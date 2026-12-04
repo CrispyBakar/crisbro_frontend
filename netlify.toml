@@ -9,6 +9,29 @@
   # https://<backend>.netlify.app/api. Nilainya ditanam ke bundle saat build,
   # jadi setelah mengubahnya perlu deploy ulang.
 
+# SEC-11: Full resource policy remains report-only until staging is verified.
+# style-src allows inline styles for React dynamic layout and react-date-range;
+# scripts never allow unsafe-inline or unsafe-eval. No report collector is set:
+# automatic reports can contain password-reset/verification URL query strings.
+# Before enforcement: set the exact deployed API origin and verified product-image
+# CDN origins in BOTH this file and vercel.json (no wildcard workarounds), then
+# exercise login, activation, banners, image previews, PWA/push and geolocation.
+# Replace the enforced minimal CSP with the complete validated policy and remove
+# the report-only header only after staging passes. HSTS applies to HTTPS hosts;
+# includeSubDomains/preload are intentionally omitted. Roll back to the previous
+# verified frontend artifact/config if compatibility fails, keeping backend checks.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: data: https://cdn.prod.website-files.com https://crisbro-backend-eight.vercel.app; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://crisbro-backend-eight.vercel.app; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=(), payment=()"
+    Strict-Transport-Security = "max-age=31536000"
+    Cache-Control = "no-store"
+
 # Aset hasil build Vite memakai hash di nama file, aman di-cache permanen.
 [[headers]]
   for = "/assets/*"

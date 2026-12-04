@@ -1,3 +1,5 @@
+import { logout as logoutSession } from "@/services/auth";
+import { clearPrivateSession } from "@/lib/session";
 import {
   CircleQuestionMark,
   LayoutGrid,
@@ -107,15 +109,10 @@ const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
       // Matikan push sebelum sesi dicabut (unsubscribe butuh login), supaya
       // perangkat ini tidak terus menerima notifikasi referral setelah logout
       await disablePush().catch(() => undefined);
-      return fetch(`${import.meta.env.VITE_API_BASE_URL}/logout`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "x-csrf-protection": "1",
-        },
-      });
+      await logoutSession();
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await clearPrivateSession();
       queryClient.setQueryData(["auth", "me"], null);
       queryClient.removeQueries();
       navigate("/admin/login", { replace: true });

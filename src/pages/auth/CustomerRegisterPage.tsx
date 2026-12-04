@@ -1,3 +1,4 @@
+import { activationReference } from "@/lib/activation";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { Navigate } from "react-router";
@@ -124,13 +125,14 @@ const CustomerRegisterPage = () => {
 
         <ActivationMessage
           text={activationText}
+          expiresAt={activationReference(register.data!.data).expires_at}
           sendLabel="Verifikasi via WhatsApp"
           className="mt-6 gap-6"
         />
 
         <div className="mt-6">
           <AuthFooterLink
-            text="Sudah kirim pesan aktivasi?"
+            text="Sudah verifikasi atau perlu pesan baru?"
             linkLabel="Masuk"
             to="/login"
           />

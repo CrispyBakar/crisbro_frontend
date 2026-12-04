@@ -11,8 +11,8 @@ export const useUpdateUser = () => {
       // Profil admin yang login dibaca dari /me — refresh agar navbar & halaman profil ikut update
       queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };

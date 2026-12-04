@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export interface Location {
   location_id: string;
   runchise_id: number;

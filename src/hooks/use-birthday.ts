@@ -1,3 +1,4 @@
+import { useCustomerProfile } from "./use-customer-profile";
 import {
   skipToken,
   useMutation,
@@ -12,9 +13,12 @@ import {
 import type { ClaimBirthdayTreatPayload } from "@/services/birthday";
 
 export const useBirthdayTreatCheck = () => {
+  const { data: user } = useCustomerProfile();
   return useQuery({
     queryFn: isHasBirthdayTreat,
-    queryKey: ["birthday-treat-check"],
+    queryKey: ["birthday-treat-check", user?.user_id],
+    enabled: Boolean(user?.user_id),
+    retry: false,
   });
 };
 
@@ -40,8 +44,13 @@ export const useClaimBirthdayTreat = () => {
 
 // Mengambil promo information (terms and conditions)
 export const useBirthdayPromoInformation = (promoCodeId?: string | null) => {
+  const { data: user } = useCustomerProfile();
   return useQuery({
     queryFn: promoCodeId ? () => getPromoInformation(promoCodeId) : skipToken,
-    queryKey: ["birthday-promo-information", promoCodeId],
+    queryKey: ["birthday-promo-information", user?.user_id, promoCodeId],
+    enabled: Boolean(user?.user_id && promoCodeId),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 };

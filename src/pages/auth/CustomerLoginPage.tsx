@@ -1,3 +1,4 @@
+import SessionNotice from "@/components/SessionNotice";
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
@@ -99,6 +100,7 @@ const CustomerLoginPage = () => {
         description="Masuk untuk cek poin dan tukar reward kamu."
       />
 
+      <SessionNotice />
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -147,13 +149,15 @@ const CustomerLoginPage = () => {
 
       {isActivationOpen && (
         <PhoneActivationDialog
-          text={activation.data}
+          text={activation.data?.text}
+          expiresAt={activation.data?.expires_at}
+          retrySeconds={activation.retrySeconds}
           isPreparing={activation.isPending}
           prepareError={
             activation.isError ? activation.error.message : undefined
           }
           onRetry={() => activation.mutate()}
-          onClose={() => setIsActivationOpen(false)}
+          onClose={() => { setIsActivationOpen(false); activation.reset(); }}
         />
       )}
     </div>

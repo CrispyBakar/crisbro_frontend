@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 const BASE_API_URL = import.meta.env.VITE_API_BASE_URL;
 
 export interface BirthdayTreat {
@@ -17,28 +18,21 @@ export interface BirthdayTreat {
   } | null;
 }
 
+// Ownership-checked minimal response; no code or remote IDs are exposed here.
 export interface PromoInformation {
   promo_code_id: string;
-  usage_type: string;
   status: string;
-  maximum_usage: number;
-  runchise_id: number;
-  is_claimed: boolean;
   promo: {
     promo_id: string;
-    runchise_id: number;
     name: string;
     status: string;
     channel: string;
-    created_at: string;
-    updated_at: string;
-    goal: string;
     promo_type: string;
     location_ids: string[];
     product_ids: string[];
     terms_conditions: string;
   };
-  imageUrl: string[];
+  imageUrl: (string | null)[];
 }
 
 export const isHasBirthdayTreat = async (): Promise<BirthdayTreat> => {
@@ -98,15 +92,16 @@ export const claimBirthdayTreat = async (
 
 export const getPromoInformation = async (
   promoCodeId: string,
-): Promise<PromoInformation> => {
+): Promise<PromoInformation | null> => {
   const res = await fetch(
-    `${BASE_API_URL}/birthday-treat/promo/promoCode/${promoCodeId}`,
+    `${BASE_API_URL}/birthday-treat/promo/promoCode/${encodeURIComponent(promoCodeId)}`,
     {
       method: "GET",
       credentials: "include",
     },
   );
 
+  if ([403, 404, 422].includes(res.status)) return null;
   if (!res.ok) {
     const error = await res.json().catch(() => null);
     const message = typeof error?.message === "string" ? error.message : null;

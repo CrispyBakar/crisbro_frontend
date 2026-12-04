@@ -226,7 +226,7 @@ const CustomerVoucherDetailPage = () => {
       : "/vouchers";
 
   const renderContent = () => {
-    if (voucherQuery.isPending) {
+    if (voucherQuery.isPending || voucherQuery.isFetching) {
       return <LoadingCircle className="py-20" />;
     }
 

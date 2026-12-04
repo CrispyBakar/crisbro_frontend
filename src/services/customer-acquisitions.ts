@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export interface CustomerAcquisition {
   customer_acquisition_id: string;
   customer_id: string;

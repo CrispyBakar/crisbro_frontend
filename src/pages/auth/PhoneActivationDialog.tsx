@@ -7,6 +7,8 @@ import { FormAlert } from "./AuthFormParts";
 type PhoneActivationDialogProps = {
   // Teks aktivasi dari backend; kosong selama masih disiapkan
   text?: string;
+  expiresAt?: string | null;
+  retrySeconds?: number;
   isPreparing: boolean;
   prepareError?: string;
   onRetry: () => void;
@@ -19,6 +21,8 @@ const secondaryButtonClass =
 // Muncul setelah login berhasil tapi nomor belum diverifikasi lewat WhatsApp
 const PhoneActivationDialog = ({
   text,
+  expiresAt,
+  retrySeconds = 0,
   isPreparing,
   prepareError,
   onRetry,
@@ -93,9 +97,10 @@ const PhoneActivationDialog = ({
             <button
               type="button"
               onClick={onRetry}
+              disabled={isPreparing || retrySeconds > 0}
               className={secondaryButtonClass}
             >
-              Coba lagi
+              {retrySeconds > 0 ? `Tunggu ${retrySeconds} detik` : "Coba lagi"}
             </button>
           </div>
         )}
@@ -104,9 +109,11 @@ const PhoneActivationDialog = ({
           <>
             <ActivationMessage
               text={text}
+              expiresAt={expiresAt ?? null}
               sendLabel="Verifikasi via WhatsApp"
               className="mt-5 gap-4"
             />
+            <button type="button" onClick={onRetry} disabled={isPreparing || retrySeconds > 0} className={`mt-3 ${secondaryButtonClass}`}>{retrySeconds > 0 ? `Tunggu ${retrySeconds} detik` : "Minta pesan baru"}</button>
             <button
               type="button"
               onClick={() => confirm.mutate()}

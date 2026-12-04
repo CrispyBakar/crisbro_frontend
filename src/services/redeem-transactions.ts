@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export interface RedeemLoyaltyVoucherPayload {
   loyalty_product_id: string;
 }
@@ -209,7 +210,7 @@ export const getMyVoucher = async (
     },
   );
 
-  if (res.status === 404 || res.status === 422) return null;
+  if (res.status === 403 || res.status === 404 || res.status === 422) return null;
 
   if (!res.ok) {
     const error = await res.json().catch(() => null);

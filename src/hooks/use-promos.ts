@@ -57,8 +57,8 @@ export const useCreatePromo = () => {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -73,8 +73,8 @@ export const useUpdatePromo = () => {
       // Refresh backend selesai sebelum form ditutup oleh callback submit.
       await queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -87,8 +87,8 @@ export const useActivatePromo = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -102,8 +102,8 @@ export const useDeactivatePromo = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -120,8 +120,8 @@ export const useGeneratePromoCodes = () => {
       // Kode baru menambah stok voucher menu redeem
       queryClient.invalidateQueries({ queryKey: ["loyalty-products"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -134,8 +134,8 @@ export const useSyncPromo = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["promos"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };

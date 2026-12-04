@@ -18,3 +18,18 @@ export const useBirthdayTreatCountdown = (treat: BirthdayTreat["treat"]) => {
 
   return target - now;
 };
+
+// Absolute server expiry; browser sleep/background tabs cannot extend validity.
+export const useExpiryCountdown = (expiresAt?: string | null) => {
+  const [now, setNow] = useState(() => Date.now());
+  const target = expiresAt ? Date.parse(expiresAt) : NaN;
+  useEffect(() => {
+    if (!Number.isFinite(target) || target <= Date.now()) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= target) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [target]);
+  return Number.isFinite(target) ? Math.max(0, Math.ceil((target - now) / 1000)) : 0;
+};

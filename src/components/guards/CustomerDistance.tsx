@@ -1,3 +1,4 @@
+import { safeUrl } from "@/lib/safe-url";
 import { useCallback, useState } from "react";
 
 const RADIUS_METER = 30;
@@ -82,7 +83,7 @@ export function useCheckLocation() {
               return [
                 {
                   locationId: location.location_id,
-                  dineInUrl: location.dine_in_url ?? null,
+                  dineInUrl: safeUrl(location.dine_in_url, "external"),
                   distance,
                   accuracy,
                   inRadius: distance <= RADIUS_METER,

@@ -67,15 +67,10 @@ const ErrorPage = ({ status: statusProp }: ErrorPageProps) => {
     ? { to: "/admin/dashboard", label: "Kembali ke dashboard" }
     : { to: "/", label: "Kembali ke beranda" };
 
-  // Detail teknis hanya untuk development; pengguna tidak perlu melihat stack trace
-  const debugDetail =
-    import.meta.env.DEV && routeError
-      ? routeError instanceof Error
-        ? (routeError.stack ?? routeError.message)
-        : isRouteErrorResponse(routeError)
-          ? `${routeError.status} ${routeError.statusText}`
-          : String(routeError)
-      : null;
+  // Fixed diagnostic category only: never render stack traces or token-bearing URLs.
+  const debugDetail = import.meta.env.DEV && routeError
+    ? `Route error${status ? ` (HTTP ${status})` : ""}`
+    : null;
 
   return (
     <div className="flex min-h-dvh w-full justify-center bg-gray-100">

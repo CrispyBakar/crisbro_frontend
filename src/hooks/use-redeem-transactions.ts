@@ -77,7 +77,9 @@ export const useMyVoucher = (redeemTransactionId: string | undefined) => {
     queryKey: ["vouchers", userId, "detail", redeemTransactionId],
     queryFn: () => getMyVoucher(redeemTransactionId ?? ""),
     enabled: Boolean(userId && redeemTransactionId),
-    staleTime: 60_000,
+    staleTime: 0,
+    retry: false,
+    refetchOnMount: "always",
   });
 };
 

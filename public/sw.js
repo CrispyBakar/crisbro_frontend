@@ -38,10 +38,13 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const target = new URL(
-    event.notification.data?.url || "/",
-    self.location.origin,
-  );
+  let target;
+  try {
+    const raw = event.notification.data?.url || "/";
+    if (typeof raw !== "string" || /[\\\u0000-\u0020]/.test(raw) || /%(?:25|2f|5c|0[0-9a-f])/i.test(raw) || raw.startsWith("//")) return;
+    target = new URL(raw, self.location.origin);
+    if (target.username || target.password || !["https:", "http:"].includes(target.protocol)) return;
+  } catch { return; }
 
   // Hanya buka halaman milik Crisbro sendiri
   if (target.origin !== self.location.origin) return;

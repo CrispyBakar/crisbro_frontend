@@ -49,8 +49,8 @@ export const useDeleteLocation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["locations"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -63,8 +63,8 @@ export const useGenerateLocations = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["locations"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };

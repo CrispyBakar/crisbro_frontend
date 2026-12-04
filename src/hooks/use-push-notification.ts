@@ -43,8 +43,8 @@ export const useCreatePushBroadcast = () =>
 export const usePushSync = (isLoggedIn: boolean) => {
   useEffect(() => {
     if (!isLoggedIn) return;
-    syncPushSubscription().catch((error) =>
-      console.warn("Sinkron notifikasi gagal:", error),
+    syncPushSubscription().catch(() =>
+      import.meta.env.DEV && console.debug("Push sync failed"),
     );
   }, [isLoggedIn]);
 };

@@ -1,3 +1,6 @@
+import { validBannerDestination } from "@/lib/safe-url";
+import { validateBannerImage } from "@/lib/banner-image";
+import { apiFetch as fetch } from "@/lib/api-fetch";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export interface Banner {
@@ -64,6 +67,8 @@ export const getImageBanner = async (banner_id: string) => {
 };
 
 export const uploadBanner = async (payload: BannerPayload): Promise<Banner> => {
+  if (!validBannerDestination(payload.redirect_type, payload.url)) throw new Error("Tautan banner tidak aman.");
+  if (payload.image) await validateBannerImage(payload.image);
   const formData = new FormData();
   formData.append("title", payload.title);
   formData.append("image", payload.image);
@@ -99,6 +104,8 @@ export const updateBanner = async (
   banner_id: string,
   payload: UpdateBannerPayload,
 ): Promise<Banner> => {
+  if (!validBannerDestination(payload.redirect_type, payload.url)) throw new Error("Tautan banner tidak aman.");
+  if (payload.image) await validateBannerImage(payload.image);
   const formData = new FormData();
   formData.append("title", payload.title);
   if (payload.image) formData.append("image", payload.image);

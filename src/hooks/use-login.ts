@@ -1,3 +1,4 @@
+import { resetSession, clearPrivateSession } from "@/lib/session";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loginAdmin, loginCustomer, logout } from "@/services/auth";
 import type { AdminLoginPayload, CustomerLoginPayload } from "@/services/auth";
@@ -9,10 +10,10 @@ interface UseLoginProps {
 
 export const useLogin = ({ setError }: UseLoginProps) => {
   return useMutation({
-    mutationFn: (payload: AdminLoginPayload) => loginAdmin(payload),
+    mutationFn: async (payload: AdminLoginPayload) => { await resetSession(); return loginAdmin(payload); },
     onError: (error) => {
       setError?.(error.message as string);
-      console.error(error.message);
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };
@@ -20,6 +21,7 @@ export const useLogin = ({ setError }: UseLoginProps) => {
 export const useCustomerLogin = () => {
   return useMutation({
     mutationFn: async (payload: CustomerLoginPayload) => {
+      await resetSession();
       const data = await loginCustomer(payload);
 
       // Akun yang nomornya belum diverifikasi juga berstatus inactive, tapi itu
@@ -47,7 +49,8 @@ export const useCustomerLogout = () => {
       await logout();
     },
     // Sesi dikosongkan, lalu CustomerRoute mengarahkan ke halaman login
-    onSuccess: () => {
+    onSuccess: async () => {
+      await clearPrivateSession();
       queryClient.setQueryData(["auth", "profile"], null);
       queryClient.invalidateQueries({ queryKey: ["push", "status"] });
     },

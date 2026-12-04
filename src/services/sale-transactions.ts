@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 // Nullability mengikuti schema Prisma SaleTransaction (hampir semua kolom opsional)
 export interface SaleTransactions {
   transaction_id: string;

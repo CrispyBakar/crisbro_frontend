@@ -1,3 +1,4 @@
+import { safeUrl } from "@/lib/safe-url";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getImageBanner, type Banner } from "@/services/banner";
 import { useBanners, useClickBanner } from "@/hooks/use-banner";
@@ -99,7 +100,8 @@ function BannerImage({
     for (const locationResult of result) {
       if (!locationResult.inRadius) continue;
       if (!locationResult.dineInUrl) return;
-      window.location.href = locationResult.dineInUrl;
+      const target = safeUrl(locationResult.dineInUrl, "external");
+      if (target) window.location.assign(target);
       return;
     }
   }, [result]);
@@ -139,13 +141,16 @@ function BannerImage({
     if (redirect_type === "disable") return;
 
     if (redirect_type === "internal" && url) {
+      const target = safeUrl(url, "internal");
+      if (!target) return;
       clickBanner(bannerId);
-      navigate(url as string, { replace: true });
+      navigate(target, { replace: true });
     }
 
     if (redirect_type === "external" && url) {
       clickBanner(bannerId);
-      window.location.href = url as string;
+      const target = safeUrl(url, "external");
+      if (target) window.location.assign(target);
     }
 
     if (redirect_type === "orderulang") {

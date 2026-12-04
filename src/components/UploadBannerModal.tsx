@@ -1,10 +1,11 @@
+import { validateBannerImage } from "@/lib/banner-image";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useUpdateBanner, useUploadBanners } from "@/hooks/use-banner";
 import { createBannerSchema, type CreateBannerValues } from "@/schemas/banner";
 import { getImageBanner, type Banner } from "@/services/banner";
 
-const MAX_SIZE_MB = 5;
+const MAX_SIZE_MB = 2;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
 interface UploadBannerModalProps {
@@ -28,7 +29,10 @@ const toTimeInput = (value: string | null) => {
 const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
   const upload = useUploadBanners();
   const update = useUpdateBanner();
-  const isPending = upload.isPending || update.isPending;
+  const [validating, setValidating] = useState(false);
+  const fileVersion = useRef(0);
+  const submitLock = useRef(false);
+  const isPending = validating || upload.isPending || update.isPending;
   const mutationError = banner ? update.error : upload.error;
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -54,19 +58,21 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
 
   useEffect(() => {
     return () => {
+      fileVersion.current = -1;
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
 
   useEffect(() => {
     if (!banner) return;
+    const version = fileVersion.current;
     let cancelled = false;
     let objectUrl: string | null = null;
 
     getImageBanner(banner.banner_id)
       .then((response) => response.blob())
       .then((blob) => {
-        if (cancelled) return;
+        if (cancelled || version !== fileVersion.current) return;
         objectUrl = URL.createObjectURL(blob);
         previewUrlRef.current = objectUrl;
         setPreview(objectUrl);
@@ -80,9 +86,14 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
     };
   }, [banner]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
-    if (!selected) return;
+    if (!selected || isPending) return;
+    const version = ++fileVersion.current;
+    setFile(null);
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreview(null);
 
     if (!ACCEPTED.includes(selected.type)) {
       setError("Format harus JPG, PNG, atau WEBP");
@@ -95,6 +106,11 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
       return;
     }
 
+    setValidating(true);
+    try { await validateBannerImage(selected); }
+    catch (failure) { if (version === fileVersion.current) setError(failure instanceof Error ? failure.message : "Gambar tidak valid."); return; }
+    finally { if (version === fileVersion.current) setValidating(false); }
+    if (version !== fileVersion.current) return;
     setError(null);
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     const url = URL.createObjectURL(selected);
@@ -104,6 +120,8 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
   };
 
   const handleRemove = () => {
+    if (isPending) return;
+    fileVersion.current++;
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     previewUrlRef.current = null;
     setFile(null);
@@ -114,6 +132,7 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isPending || submitLock.current) return;
     setError(null);
 
     const result = createBannerSchema.safeParse(values);
@@ -141,10 +160,11 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
           : (result.data.url ?? ""),
     };
 
+    submitLock.current = true;
     if (banner) {
       update.mutate(
         { banner_id: banner.banner_id, payload },
-        { onSuccess: () => onClose(false) },
+        { onSuccess: () => onClose(false), onSettled: () => { submitLock.current = false; } },
       );
       return;
     }
@@ -152,13 +172,13 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
     if (!file) return;
     upload.mutate(
       { ...payload, image: file },
-      { onSuccess: () => onClose(false) },
+      { onSuccess: () => onClose(false), onSettled: () => { submitLock.current = false; } },
     );
   };
 
   return (
     <div
-      onClick={() => onClose(false)}
+      onClick={() => { if (!isPending) onClose(false); }}
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -179,7 +199,7 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
             </span>
           </div>
           <button
-            onClick={() => onClose(false)}
+            onClick={() => { if (!isPending) onClose(false); }}
             disabled={isPending}
             className="cursor-pointer rounded-full p-1.5 text-gray-400 transition-colors hover:bg-cream hover:text-chocolate"
             aria-label="Tutup"
@@ -546,7 +566,7 @@ const UploadBannerModal = ({ onClose, banner }: UploadBannerModalProps) => {
           <div className="mt-5 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => onClose(false)}
+              onClick={() => { if (!isPending) onClose(false); }}
               disabled={isPending}
               className="rounded-lg border border-gray-200 px-4 py-2 text-sm disabled:opacity-50"
             >

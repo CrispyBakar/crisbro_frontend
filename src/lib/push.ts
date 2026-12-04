@@ -121,7 +121,7 @@ async function subscribe(
       applicationServerKey,
     });
   } catch (error) {
-    console.error("pushManager.subscribe gagal:", error);
+    if (import.meta.env.DEV) console.debug("Push subscription failed");
     // "push service error" = browser gagal mendaftar ke push service-nya
     // sendiri (FCM untuk Chrome/Brave/Opera), bukan masalah kunci atau backend.
     if (

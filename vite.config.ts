@@ -19,6 +19,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    build: { sourcemap: false },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

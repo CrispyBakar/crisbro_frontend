@@ -1,3 +1,4 @@
+import SessionNotice from "@/components/SessionNotice";
 import React, { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLogin } from "@/hooks/use-login";
@@ -44,6 +45,7 @@ const AdminLoginPage = () => {
           </p>
         </div>
 
+        <SessionNotice />
         <form
           onSubmit={handleSubmit}
           className="flex flex-col justify-start items-center mt-8 space-y-3"

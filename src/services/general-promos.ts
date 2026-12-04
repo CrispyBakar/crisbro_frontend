@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 import type { Promo, PromoReward } from "./promo";
 import type { RedeemedVoucherList, RedeemTransaction, GetMyVouchersProps } from "./redeem-transactions";
 

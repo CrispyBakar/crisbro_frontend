@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 import type { CurrentUser } from "@/services/auth";
 
 // Field yang diterima endpoint PATCH /users/:user_id (hanya role admin)

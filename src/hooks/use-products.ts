@@ -32,8 +32,8 @@ export const useSyncProducts = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };

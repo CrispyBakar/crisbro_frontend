@@ -1,3 +1,6 @@
+import { revokeSession } from "@/lib/session";
+import { activationReference, type ActivationReference } from "@/lib/activation";
+import { apiFetch as fetch } from "@/lib/api-fetch";
 export interface AdminLoginPayload {
   email: string;
   password: string;
@@ -57,6 +60,7 @@ export const getCurrentUser = async (): Promise<CurrentUser | null> => {
 
   // endpoint /me mengembalikan user langsung di root, bukan { user: ... }
   const user: CurrentUser = await res.json();
+  if (user.status === "inactive") { await revokeSession(true); return null; }
   return user;
 };
 
@@ -129,7 +133,7 @@ export const logout = async (): Promise<void> => {
 
 // Butuh sesi login. Tiap panggilan membuat no. referensi baru, jadi teks
 // aktivasi yang lama tidak berlaku lagi.
-export const requestActivationText = async (): Promise<string> => {
+export const requestActivationText = async (): Promise<ActivationReference> => {
   const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/send-otp`, {
     method: "POST",
     credentials: "include",
@@ -143,8 +147,8 @@ export const requestActivationText = async (): Promise<string> => {
     throw new Error(error?.message ?? "Gagal menyiapkan pesan aktivasi");
   }
 
-  const body: { data: { text: string } } = await res.json();
-  return body.data.text;
+  const body: { data: { text: string; expires_at?: string | null } } = await res.json();
+  return activationReference(body.data);
 };
 
 export interface CustomerRegisterPayload {
@@ -165,6 +169,7 @@ export interface CustomerRegisterResponse {
     user: CustomerUser;
     // Teks aktivasi yang harus dikirim user lewat WhatsApp tanpa diubah
     text: string;
+    expires_at?: string | null;
   };
 }
 
@@ -208,7 +213,7 @@ export const getCustomerProfile = async (): Promise<CustomerUser | null> => {
 
   const user: CustomerUser = await res.json();
   // Akun yang dinonaktifkan saat masih punya sesi diperlakukan seperti belum login
-  if (user.status === "inactive") return null;
+  if (user.status === "inactive" && user.phone_verified) { await revokeSession(true); return null; }
   return user;
 };
 

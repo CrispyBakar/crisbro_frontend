@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 import type { DashboardPeriodKey, OutletPeriodKey } from "@/lib/period";
 
 export interface DashboardCountValue {

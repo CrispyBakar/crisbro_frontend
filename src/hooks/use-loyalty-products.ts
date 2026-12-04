@@ -93,8 +93,8 @@ export const useSyncLoyaltyProducts = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["loyalty-products"] });
     },
-    onError: (error) => {
-      console.error(error.message);
+    onError: () => {
+      if (import.meta.env.DEV) console.debug("API operation failed");
     },
   });
 };

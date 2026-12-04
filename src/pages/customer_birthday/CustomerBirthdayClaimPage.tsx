@@ -232,9 +232,10 @@ const CustomerBirthdayClaimPage = () => {
   const treat = check.data?.treat ?? null;
   // Treat baru bisa diklaim saat has_claimable_treat; null bila sudah/tidak ada
   const claimableTreat = check.data?.has_claimable_treat ? treat : null;
-  const { data: promo } = useBirthdayPromoInformation(
+  const promoQuery = useBirthdayPromoInformation(
     claimableTreat?.promo_code_id,
   );
+  const promo = promoQuery.isError || promoQuery.isFetching ? null : promoQuery.data;
   const firstName =
     user?.customer?.name.trim().split(/\s+/)[0] ?? "Sobat Crisbro";
 

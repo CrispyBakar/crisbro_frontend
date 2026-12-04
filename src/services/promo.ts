@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 // Angka diterima backend sebagai string maupun number
 type NumericValue = string | number;
 

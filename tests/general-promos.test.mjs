@@ -9,6 +9,7 @@ import { createElement } from 'react';
 
 const require = createRequire(import.meta.url);
 function load(file, mocks = {}, globals = {}) {
+  mocks = { "@/lib/api-fetch": { apiFetch: globals.fetch }, ...mocks };
   const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
     .replaceAll('import.meta.env.VITE_API_BASE_URL', '"https://example.test/api"');
   const { outputText } = ts.transpileModule(source, { compilerOptions: {

@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@/lib/api-fetch";
 import type { Promo } from "@/services/promo";
 
 export interface LoyaltyProduct {
