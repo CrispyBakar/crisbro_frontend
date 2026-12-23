@@ -1,6 +1,7 @@
 import { revokeSession } from "@/lib/session";
 import { activationReference, type ActivationReference } from "@/lib/activation";
 import { apiFetch as fetch } from "@/lib/api-fetch";
+import { getDeviceId } from "@/lib/device-id";
 export interface AdminLoginPayload {
   email: string;
   password: string;
@@ -67,7 +68,49 @@ export const getCurrentUser = async (): Promise<CurrentUser | null> => {
 export interface CustomerLoginPayload {
   phone: string;
   password: string;
+  device_id?: string;
 }
+
+export interface CustomerLoginChallenge {
+  challenge_id: string;
+  challenge_secret: string;
+  expires_at: string;
+  text: string;
+}
+
+export interface CustomerLoginChallengeResponse {
+  requires_device_verification: true;
+  message: string;
+  data: CustomerLoginChallenge;
+}
+
+export interface CustomerLoginSuccessResponse {
+  requires_device_verification?: false;
+  expiresIn: string;
+  user: CustomerUser;
+}
+
+export type CustomerLoginResponse =
+  | CustomerLoginSuccessResponse
+  | CustomerLoginChallengeResponse;
+
+export interface CompleteDeviceLoginPayload {
+  challenge_id: string;
+  challenge_secret: string;
+  device_id?: string;
+}
+
+export type CompleteDeviceLoginResponse =
+  | {
+      status: "pending";
+      expires_at: string;
+      message?: string;
+    }
+  | {
+      status: "completed";
+      expiresIn: string;
+      user: CustomerUser;
+    };
 
 export type CustomerUser = Omit<CurrentUser, "customer"> & {
   customer?: {
@@ -91,14 +134,10 @@ export type CustomerUser = Omit<CurrentUser, "customer"> & {
   } | null;
 };
 
-export interface CustomerLoginResponse {
-  expiresIn: string;
-  user: CustomerUser;
-}
-
 export const loginCustomer = async (
   payload: CustomerLoginPayload,
 ): Promise<CustomerLoginResponse> => {
+  const deviceId = payload.device_id ?? getDeviceId();
   const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/login`, {
     method: "POST",
     credentials: "include",
@@ -108,12 +147,46 @@ export const loginCustomer = async (
       // popup aktivasi ditutup
       "x-csrf-protection": "1",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      device_id: deviceId,
+    }),
   });
 
   if (!res.ok) {
     const error = await res.json().catch(() => null);
     throw new Error(error?.message ?? "Nomor HP atau password salah");
+  }
+
+  return res.json();
+};
+
+export const completeCustomerDeviceLogin = async (
+  payload: CompleteDeviceLoginPayload,
+): Promise<CompleteDeviceLoginResponse> => {
+  const deviceId = payload.device_id ?? getDeviceId();
+  const res = await fetch(
+    `${import.meta.env.VITE_API_BASE_URL}/login/complete`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "x-csrf-protection": "1",
+      },
+      body: JSON.stringify({
+        ...payload,
+        device_id: deviceId,
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    throw new Error(
+      error?.message ??
+        "Sesi verifikasi login tidak valid atau sudah kedaluwarsa. Silakan login ulang.",
+    );
   }
 
   return res.json();

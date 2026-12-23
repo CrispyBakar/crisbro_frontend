@@ -4,7 +4,7 @@ import { revokeSession, sessionSnapshot } from "./session";
 // All API services use this boundary. No monkey-patching browser fetch.
 export const apiFetch: typeof fetch = async (input, init) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, window.location.origin);
-  const publicAuth = /\/(login|register|forgot-password|reset-password)$/.test(url.pathname);
+  const publicAuth = /\/(login|login\/complete|register|forgot-password|reset-password)$/.test(url.pathname);
   const snapshot = sessionSnapshot();
   if (snapshot.invalid && !publicAuth) throw new ApiSecurityError("Sesi berakhir. Silakan login kembali.", 401, "SESSION_INVALID");
   const signal = init?.signal ? AbortSignal.any([init.signal, snapshot.signal]) : snapshot.signal;

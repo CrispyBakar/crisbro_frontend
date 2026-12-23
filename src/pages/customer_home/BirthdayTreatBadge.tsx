@@ -1,4 +1,3 @@
-import { Cake } from "lucide-react";
 import { useNavigate } from "react-router";
 import Draggable from "@/components/Draggable";
 import { useBirthdayTreatCheck } from "@/hooks/use-birthday";
@@ -20,9 +19,14 @@ const BirthdayTreatBadge = () => {
       className="z-50"
       onTap={() => navigate("/birthday-treat/claim")}
     >
-      <div className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-full bg-red-600 text-white shadow-lg">
-        <Cake size={14} className="shrink-0" />
-        <span className="text-[10px] font-extrabold leading-none tabular-nums">
+      <div className="flex flex-col items-center">
+        <img
+          src="/birthday_treat_popup.png"
+          alt="Birthday Treat"
+          draggable={false}
+          className="pointer-events-none h-24 w-20 object-contain drop-shadow-md"
+        />
+        <span className="-mt-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-extrabold leading-none text-white shadow tabular-nums">
           {formatCountdown(remaining)}
         </span>
       </div>

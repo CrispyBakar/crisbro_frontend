@@ -8,6 +8,7 @@ import { useCustomerProfile } from "@/hooks/use-customer-profile";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useActivationText } from "@/hooks/use-phone-activation";
 import { normalizePhone } from "@/lib/phone";
+import type { CustomerLoginChallenge, CustomerUser } from "@/services/auth";
 import {
   AuthFooterLink,
   AuthHeader,
@@ -18,6 +19,7 @@ import {
   PhoneField,
   SubmitButton,
 } from "./AuthFormParts";
+import DeviceLoginVerificationDialog from "./DeviceLoginVerificationDialog";
 import PhoneActivationDialog from "./PhoneActivationDialog";
 
 type FormField = "phone" | "password";
@@ -30,6 +32,8 @@ const CustomerLoginPage = () => {
   const [password, setPassword] = useState<string>("");
   const [formError, setFormError] = useState<FormError | null>(null);
   const [isActivationOpen, setIsActivationOpen] = useState<boolean>(false);
+  const [deviceChallenge, setDeviceChallenge] =
+    useState<CustomerLoginChallenge | null>(null);
 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -51,6 +55,19 @@ const CustomerLoginPage = () => {
   const failField = (field: FormField, message: string) => {
     setFormError({ field, message });
     document.getElementById(field)?.focus();
+  };
+
+  const finishLogin = (loggedInUser: CustomerUser) => {
+    // Nomor belum diverifikasi: tahan di halaman ini sampai aktivasi
+    // lewat WhatsApp selesai
+    if (!loggedInUser.phone_verified) {
+      setIsActivationOpen(true);
+      activation.mutate();
+      return;
+    }
+
+    queryClient.setQueryData(["auth", "profile"], loggedInUser);
+    navigate("/", { replace: true });
   };
 
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
@@ -75,16 +92,12 @@ const CustomerLoginPage = () => {
       { phone: normalizedPhone, password },
       {
         onSuccess: (data) => {
-          // Nomor belum diverifikasi: tahan di halaman ini sampai aktivasi
-          // lewat WhatsApp selesai
-          if (!data.user.phone_verified) {
-            setIsActivationOpen(true);
-            activation.mutate();
+          if (data.requires_device_verification) {
+            setDeviceChallenge(data.data);
             return;
           }
 
-          queryClient.setQueryData(["auth", "profile"], data.user);
-          navigate("/", { replace: true });
+          finishLogin(data.user);
         },
       },
     );
@@ -146,6 +159,17 @@ const CustomerLoginPage = () => {
           />
         </div>
       </form>
+
+      {deviceChallenge && (
+        <DeviceLoginVerificationDialog
+          challenge={deviceChallenge}
+          onVerified={(verifiedUser) => {
+            setDeviceChallenge(null);
+            finishLogin(verifiedUser);
+          }}
+          onClose={() => setDeviceChallenge(null)}
+        />
+      )}
 
       {isActivationOpen && (
         <PhoneActivationDialog
